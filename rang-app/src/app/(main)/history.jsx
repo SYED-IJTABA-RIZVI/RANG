@@ -14,13 +14,15 @@ export default function History() {
   const [error, setError] = useState('');
   const [open, setOpen] = useState(null);
   useEffect(() => {
+    if (!user) return;
     loadHistory(user)
       .then(setItems)
       .catch((e) => {
         setError(e?.message ?? 'Could not load history');
         setItems([]);
       });
-  }, [user.uid]);
+  }, [user?.uid]);
+  if (!user) return null;
   return (
     <Screen style={styles.safe}>
       <View style={styles.bar}>

@@ -27,11 +27,11 @@ export default function Game() {
   const g = useGame();
   const { match, round, stage } = g;
   const [soundOn, setSoundOn] = useState(soundEnabled());
-  const players = useMemo(() => playerNames(user.name), [user.name]);
+  const players = useMemo(() => playerNames(user?.name ?? 'Guest'), [user?.name]);
   // When a match ends, work out which trophies it unlocked (stats before vs after).
   const [unlockedNow, setUnlockedNow] = useState([]);
   useEffect(() => {
-    if (stage !== 'matchDone' || !match || !g.meta) {
+    if (!user || stage !== 'matchDone' || !match || !g.meta) {
       setUnlockedNow([]);
       return;
     }
@@ -54,7 +54,7 @@ export default function Game() {
     if (g.trickWinnerSeat === 0)
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
   }, [g.trickWinnerSeat]);
-  if (!match) return null;
+  if (!match || !user) return null;
   const myTurn = stage === 'playing' && round?.phase === 'PLAYING' && round.turn === 0;
   const legalIds = myTurn && round ? new Set(legalFor(round, 0).map((c) => c.id)) : null;
   const cardW = Math.max(44, Math.min(76, (width - 24) / 6.3, (winH - pad.top - pad.bottom) * 0.105));
