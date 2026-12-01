@@ -1,8 +1,8 @@
 // Root layout (Expo Router): runs once at startup. It boots auth/settings/theme/sound preferences
 // and decides which route group the user can see (auth screens vs the main app).
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { loadSoundPref } from '../audio/sound';
 import { useAuth } from '../store/authStore';
@@ -21,6 +21,13 @@ export default function RootLayout() {
     void loadTheme();
     void loadSoundPref();
   }, []);
+  // After logout the guard hides (main), but the URL is still e.g. "/" or "/profile", which does not exist
+  // in (auth) and shows as an unmatched route. Send the user to the login screen on sign-in -> sign-out.
+  const prevUser = useRef(user);
+  useEffect(() => {
+    if (prevUser.current && !user) router.replace('/login');
+    prevUser.current = user;
+  }, [user]);
   // Hold the UI until the first auth check finishes, so we do not flash the login screen.
   if (!ready) {
     return (
