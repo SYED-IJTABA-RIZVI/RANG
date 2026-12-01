@@ -1,3 +1,5 @@
+// Game screen: renders the table, seats, the player's hand and the overlays for the current stage.
+// All game logic lives in store/gameStore.js; this file only reads that state and forwards taps.
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -18,15 +20,20 @@ import { computeStats, newTrophies } from '../../stats/stats';
 import { BidPicker, MatchSummary, RoundSummary, TrumpPicker } from '../../ui/Overlays';
 import { SeatChip, TrickArea, TrumpBadge } from '../../ui/Table';
 import { useStyles } from '../../ui/theme';
+/** The match screen. Seat 0 (bottom) is the human; seats 1 and 3 are opponents, seat 2 is the partner. */
 export default function Game() {
   const { c: colors, s: styles } = useStyles(makeStyles);
   const { width: winW, height: winH } = useWindowDimensions();
   const pad = useScreenInsets();
+  // Usable width after removing safe-area insets.
   const width = winW - pad.left - pad.right;
   const user = useAuth((s) => s.user);
+  // Whole game store: `g` gives state (match, round, stage...) and actions (playHuman, bid...).
   const g = useGame();
   const { match, round, stage } = g;
+  // Local mirror of the sound setting so the speaker icon re-renders when toggled.
   const [soundOn, setSoundOn] = useState(soundEnabled());
+  // Fixed seat names; the human uses their account name.
   const players = useMemo(() => playerNames(user?.name ?? 'Guest'), [user?.name]);
   // When a match ends, work out which trophies it unlocked (stats before vs after).
   const [unlockedNow, setUnlockedNow] = useState([]);
@@ -35,9 +42,11 @@ export default function Game() {
       setUnlockedNow([]);
       return;
     }
+    // `live` avoids setting state if the screen unmounts or the stage changes before the load finishes.
     let live = true;
     loadHistory(user)
       .then((h) => {
+        // Compare stats without this match vs with it; any trophy only in the second set is new.
         const before = h.filter((m) => m.id !== g.meta.id);
         const current = serializeMatch(g.meta.id, user, g.meta.startedAt, match);
         if (live) setUnlockedNow(newTrophies(computeStats(before), computeStats([...before, current])));
@@ -48,21 +57,32 @@ export default function Game() {
     };
   }, [stage]);
   useEffect(() => {
+    // Match ended or was quit: go back to the home screen.
     if (!match) router.replace('/');
   }, [match]);
   useEffect(() => {
+    // Haptic success tap when the human wins a trick.
     if (g.trickWinnerSeat === 0)
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
   }, [g.trickWinnerSeat]);
+  // Nothing to draw until a match exists (the effect above is redirecting home).
   if (!match || !user) return null;
+  // It is the human's turn to play a card.
   const myTurn = stage === 'playing' && round?.phase === 'PLAYING' && round.turn === 0;
+  // Set of card ids the human may play now; null disables the hand (not their turn).
   const legalIds = myTurn && round ? new Set(legalFor(round, 0).map((c) => c.id)) : null;
+  // Card size scales with screen width and height, clamped to a readable 44-76px.
   const cardW = Math.max(44, Math.min(76, (width - 24) / 6.3, (winH - pad.top - pad.bottom) * 0.105));
+  // Width of cards shown in the middle of the table.
   const trickW = Math.min(66, width * 0.17);
   const handCards = round?.hands[0] ?? [];
+  // Tricks won so far per team: [your team, opponents].
   const tricks = round?.tricksWon ?? [0, 0];
+  // Seat whose turn it is (highlighted), or null outside play.
   const active = stage === 'playing' && round?.phase === 'PLAYING' ? round.turn : null;
+  // With hidden rang, the opponents' trump suit stays "?" until it is revealed.
   const hiddenTrump = match.config.hiddenRang && !!round && !round.trumpRevealed && round.trumpCaller % 2 === 1;
+  // Props shared by every <SeatChip> for seat `s`.
   const seatProps = (s) => ({
     name: players[s].name,
     cards: round?.hands[s].length ?? 0,
@@ -74,11 +94,14 @@ export default function Game() {
     winner: g.trickWinnerSeat === s,
     bid: round?.bids[s] ?? null,
   });
+  // True while the human must place a bid.
   const myBidTurn = stage === 'bidding' && round?.phase === 'BIDDING' && round.turn === 0;
+  // Combined team bids, shown once all four players have bid.
   const teamBids =
     round && round.bids.every((b) => b !== null)
       ? [(round.bids[0] ?? 0) + (round.bids[2] ?? 0), (round.bids[1] ?? 0) + (round.bids[3] ?? 0)]
       : null;
+  // Status line under the table; the nested ternary picks one message by stage.
   const status =
     stage === 'shuffling'
       ? 'Shuffling…'
@@ -95,6 +118,7 @@ export default function Game() {
                 : active !== null
                   ? `${players[active].name} is thinking…`
                   : '';
+  // Confirm before abandoning a match.
   const quit = () =>
     Alert.alert('Leave match?', 'Rounds already finished stay in your history.', [
       { text: 'Stay', style: 'cancel' },
@@ -219,6 +243,7 @@ export default function Game() {
     </Screen>
   );
 }
+/** Scoreboard number that fades in when it changes. */
 function Score({ label, value, color }) {
   const { c: colors, s: styles } = useStyles(makeStyles);
   return (
@@ -230,6 +255,7 @@ function Score({ label, value, color }) {
     </View>
   );
 }
+// Screen styles from the active palette.
 const makeStyles = (colors) =>
   StyleSheet.create({
     safe: { flex: 1, backgroundColor: colors.bg },

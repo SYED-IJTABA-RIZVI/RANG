@@ -1,3 +1,4 @@
+// Engine tests: rules, round flow, scoring, full-match simulation and bidding.
 import { botBid, botChooseCard, botChooseTrump } from '../../ai/bot';
 import { createDeck, makeCard, teamOf } from '../cards';
 import { DEFAULT_CONFIG } from '../config';
@@ -5,6 +6,7 @@ import { applyRoundResult, newRound, startMatch } from '../match';
 import { chooseTrump, computeResult, legalFor, placeBid, playCard, resolveTrick, startRound } from '../round';
 import { legalCards, trickWinner } from '../rules';
 import { RangError } from '../types';
+// Deterministic random-number generator so shuffles (and failures) are reproducible.
 const seeded = (seed) => () => {
   seed = (seed * 1664525 + 1013904223) % 4294967296;
   return seed / 4294967296;
@@ -15,6 +17,7 @@ function startPlay(r, config) {
   while (r.phase === 'BIDDING') r = placeBid(r, r.turn, botBid(r.hands[r.turn], r.trump));
   return r;
 }
+// Build a { seat, card } trick entry from suit, rank and seat.
 const play = (suit, rank, seat) => ({ seat, card: makeCard(suit, rank) });
 describe('rules', () => {
   test('deck has 52 unique cards', () => {
@@ -79,6 +82,7 @@ function playFullRound(seed, config) {
   }
   return r;
 }
+// Plays whole matches with bot players to prove the engine never gets stuck or breaks an invariant.
 describe('simulation', () => {
   test.each([false, true])('1000 bot rounds stay valid (hiddenRang=%s)', (hidden) => {
     const config = { ...DEFAULT_CONFIG, hiddenRang: hidden };

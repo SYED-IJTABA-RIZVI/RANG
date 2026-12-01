@@ -1,3 +1,5 @@
+// Reusable UI pieces: Button plus the full-screen overlays shown during a game
+// (trump picker, bid picker, round summary and match summary).
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, SlideInDown, ZoomIn } from 'react-native-reanimated';
@@ -6,6 +8,7 @@ import { play } from '../audio/sound';
 import { SUIT_NAME, SUIT_SYMBOL, SUITS } from '../engine/cards';
 import { Confetti } from './Effects';
 import { suitColor, useStyles } from './theme';
+/** Themed button. kind: 'primary' (gold) | 'ghost' (outlined) | 'danger'. Gives haptic feedback on press. */
 export function Button({ title, onPress, kind = 'primary', disabled }) {
   const { c: colors, s: styles } = useStyles(makeStyles);
   return (
@@ -27,6 +30,7 @@ export function Button({ title, onPress, kind = 'primary', disabled }) {
     </Pressable>
   );
 }
+/** Overlay where the trump caller chooses the rang suit; `onPick` receives the suit letter. */
 export function TrumpPicker({ onPick }) {
   const { c: colors, s: styles } = useStyles(makeStyles);
   return (
@@ -58,7 +62,9 @@ export function TrumpPicker({ onPick }) {
 /** Big centred bid selector shown after the first five cards (and trump) are known. */
 export function BidPicker({ trump, suggested, bids, names, onBid }) {
   const { c: colors, s: styles } = useStyles(makeStyles);
+  // Current bid, starting from the AI-style suggestion for this hand.
   const [n, setN] = React.useState(suggested);
+  // Step the bid by +/-1, clamped to the valid 0..13 range.
   const tap = (d) => {
     Haptics.selectionAsync().catch(() => undefined);
     play('select');
@@ -106,12 +112,16 @@ export function BidPicker({ trump, suggested, bids, names, onBid }) {
     </Animated.View>
   );
 }
+// Team labels for summaries (team 0 = the player's side).
 const TEAM = ['You & Kabir', 'Zara & Mira'];
+/** Result overlay after each round: winner, points, bid outcome and the running score. */
 export function RoundSummary({ match, onNext }) {
   const { c: colors, s: styles } = useStyles(makeStyles);
+  // The round that just finished is the last entry in the match history.
   const rec = match.rounds[match.rounds.length - 1];
   const r = rec.result;
   const mine = r.winnerTeam === 0;
+  // Headline depends on the special results first (Court / seven in a row), then win or loss.
   const title = r.court ? 'COURT!' : r.earlyWin ? 'Seven in a row!' : mine ? 'Round won' : 'Round lost';
   return (
     <Animated.View entering={FadeIn} style={styles.modalWrap}>
@@ -142,6 +152,7 @@ export function RoundSummary({ match, onNext }) {
     </Animated.View>
   );
 }
+/** End-of-match overlay: final score, any newly unlocked trophies, play again / exit. */
 export function MatchSummary({ match, trophies = [], onAgain, onExit }) {
   const { c: colors, s: styles } = useStyles(makeStyles);
   const won = match.winnerTeam === 0;
@@ -181,6 +192,7 @@ export function MatchSummary({ match, trophies = [], onAgain, onExit }) {
     </Animated.View>
   );
 }
+/** A big score number with its label underneath. */
 function ScoreCol({ label, value, color }) {
   const { c: colors, s: styles } = useStyles(makeStyles);
   return (
@@ -190,6 +202,7 @@ function ScoreCol({ label, value, color }) {
     </View>
   );
 }
+// Styles for the buttons and overlays, built from the active palette.
 const makeStyles = (colors) =>
   StyleSheet.create({
     btn: {

@@ -1,7 +1,10 @@
+// Theme system: two colour palettes (dark/light), a persisted mode (dark | light | system)
+// and hooks that hand components the right palette.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useMemo } from 'react';
 import { useColorScheme } from 'react-native';
 import { create } from 'zustand';
+// Dark palette (default): deep green table room with gold accents.
 const dark = {
   dark: true,
   bg: '#0b2a1f',
@@ -24,6 +27,7 @@ const dark = {
   onFelt: '#f4f1e8',
   ink: '#e9eef0',
 };
+// Light palette: same keys as `dark` so components never care which one is active.
 const light = {
   dark: false,
   bg: '#f4efe2',
@@ -46,13 +50,17 @@ const light = {
   onFelt: '#ffffff',
   ink: '#1f2a24',
 };
+// AsyncStorage key for the saved theme mode.
 const KEY = 'rang.theme';
+/** Theme preference store: `mode` is 'dark' | 'light' | 'system'. */
 export const useThemeStore = create((set) => ({
   mode: 'dark',
+  // Update immediately, persist in the background.
   setMode(mode) {
     set({ mode });
     void AsyncStorage.setItem(KEY, mode);
   },
+  // Restore the saved mode at startup, ignoring unknown values.
   async load() {
     const v = await AsyncStorage.getItem(KEY);
     if (v === 'light' || v === 'dark' || v === 'system') set({ mode: v });
@@ -62,6 +70,7 @@ export const useThemeStore = create((set) => ({
 export function useColors() {
   const mode = useThemeStore((s) => s.mode);
   const system = useColorScheme();
+  // 'system' follows the device; treat an unknown scheme as dark.
   const isDark = mode === 'system' ? system !== 'light' : mode === 'dark';
   return isDark ? dark : light;
 }
@@ -71,6 +80,9 @@ export function useStyles(make) {
   const s = useMemo(() => make(c), [c]);
   return { c, s };
 }
+/** Red for hearts/diamonds, ink for spades/clubs, adjusted for the active palette. */
 export const suitColor = (suit, c) => (suit === 'H' || suit === 'D' ? c.red : c.ink);
+// Card image aspect ratio (height / width) from the PNG assets (240 x 334).
 export const CARD_RATIO = 334 / 240;
+// Shared corner radii (px).
 export const radius = { sm: 8, md: 14, lg: 22 };

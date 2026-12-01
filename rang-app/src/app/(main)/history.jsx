@@ -7,12 +7,16 @@ import { SUIT_SYMBOL } from '../../engine/cards';
 import { loadHistory } from '../../firebase/history';
 import { useAuth } from '../../store/authStore';
 import { useStyles } from '../../ui/theme';
+/** Lists past matches (newest first); tap one to expand its round-by-round results. */
 export default function History() {
   const { c: colors, s: styles } = useStyles(makeStyles);
   const user = useAuth((s) => s.user);
+  // `items` is null while loading, then the array of saved matches.
   const [items, setItems] = useState(null);
   const [error, setError] = useState('');
+  // Id of the expanded match card (only one at a time).
   const [open, setOpen] = useState(null);
+  // Load history for the signed-in user (Firestore or device storage).
   useEffect(() => {
     if (!user) return;
     loadHistory(user)
@@ -22,6 +26,7 @@ export default function History() {
         setItems([]);
       });
   }, [user?.uid]);
+  // Guard for the moment right after sign-out.
   if (!user) return null;
   return (
     <Screen style={styles.safe}>
@@ -41,7 +46,9 @@ export default function History() {
           contentContainerStyle={{ padding: 14, gap: 10 }}
           ListEmptyComponent={<Text style={styles.empty}>{error || 'No matches yet. Play one!'}</Text>}
           renderItem={({ item, index }) => {
+            // Team 0 = the player, so winnerTeam 0 means they won.
             const won = item.winnerTeam === 0;
+            // winnerTeam is null for matches that were abandoned before anyone reached the target.
             const done = item.winnerTeam !== null;
             return (
               <Animated.View entering={FadeInDown.delay(Math.min(index, 8) * 50)} layout={LinearTransition}>
@@ -82,6 +89,7 @@ export default function History() {
     </Screen>
   );
 }
+// Screen styles from the active palette.
 const makeStyles = (colors) =>
   StyleSheet.create({
     safe: { flex: 1, backgroundColor: colors.bg },

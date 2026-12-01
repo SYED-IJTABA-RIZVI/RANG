@@ -9,11 +9,13 @@ import { useSettings } from '../../store/settingsStore';
 import { MenuButton } from '../../ui/Drawer';
 import { Button } from '../../ui/Overlays';
 import { useStyles } from '../../ui/theme';
+/** Home/menu screen: start a match, open how-to-play, history, settings, or log out. */
 export default function Home() {
   const { c: colors, s: styles } = useStyles(makeStyles);
   const { user, signOut } = useAuth();
   const config = useSettings((s) => s.config);
   const newMatch = useGame((s) => s.newMatch);
+  // During sign-out the user briefly becomes null before the route guard redirects.
   if (!user) return null;
   return (
     <Screen style={styles.safe}>
@@ -45,6 +47,7 @@ export default function Home() {
     </Screen>
   );
 }
+// Styles are built from the active colour theme (light/dark) via useStyles().
 const makeStyles = (colors) =>
   StyleSheet.create({
     safe: { flex: 1, backgroundColor: colors.bg, justifyContent: 'center', padding: 24, gap: 36 },

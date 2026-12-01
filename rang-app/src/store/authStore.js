@@ -1,3 +1,5 @@
+// Auth store (zustand): wraps Firebase Auth and falls back to a local, on-device guest
+// when Firebase is not configured or unreachable.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   createUserWithEmailAndPassword,
@@ -10,7 +12,9 @@ import {
 } from 'firebase/auth';
 import { create } from 'zustand';
 import { getFirebaseAuth, isFirebaseConfigured } from '../firebase/client';
+// AsyncStorage key holding the offline guest profile.
 const LOCAL_KEY = 'rang.localGuest';
+/** Translate Firebase auth error codes into short, user-facing messages. */
 function friendly(e) {
   const code = e?.code ?? '';
   const map = {
@@ -25,26 +29,35 @@ function friendly(e) {
   };
   return map[code] ?? e?.message ?? 'Something went wrong.';
 }
+// Shown when an action needs Firebase but no keys are present in .env.
 const NOT_CONFIGURED = 'Firebase is not configured yet. Add your keys to .env, or play as guest.';
+/**
+ * Auth state: `user` (null = signed out), `ready` (initial auth check finished),
+ * `busy` (request in flight) and `error` (last error message for the forms).
+ */
 export const useAuth = create((set) => ({
   user: null,
   ready: false,
   busy: false,
   error: null,
+  /** Start listening for auth changes; call once at app startup. */
   init() {
     const auth = getFirebaseAuth();
     if (!auth) {
+      // No Firebase: restore the saved local guest (if any) and mark auth as ready.
       AsyncStorage.getItem(LOCAL_KEY).then((v) => {
         set({ ready: true, user: v ? JSON.parse(v) : null });
       });
       return;
     }
+    // Firebase fires this on startup and on every sign-in/out; map its user to our shape.
     onAuthStateChanged(auth, (u) => {
       if (!u) return set({ user: null, ready: true });
       set({
         ready: true,
         user: {
           uid: u.uid,
+          // Display name fallback chain: profile name -> Guest -> email prefix -> 'Player'.
           name: u.displayName || (u.isAnonymous ? 'Guest' : u.email?.split('@')[0] || 'Player'),
           email: u.email,
           guest: u.isAnonymous,
@@ -54,6 +67,7 @@ export const useAuth = create((set) => ({
       });
     });
   },
+  /** Create an email account and store the display name on the profile. Returns success. */
   async register(name, email, password) {
     const auth = getFirebaseAuth();
     if (!auth) return (set({ error: NOT_CONFIGURED }), false);
@@ -69,6 +83,7 @@ export const useAuth = create((set) => ({
       return false;
     }
   },
+  /** Email/password sign-in. The auth listener in init() updates `user` on success. */
   async login(email, password) {
     const auth = getFirebaseAuth();
     if (!auth) return (set({ error: NOT_CONFIGURED }), false);
@@ -82,6 +97,7 @@ export const useAuth = create((set) => ({
       return false;
     }
   },
+  /** Play without an account: anonymous Firebase user, else a local on-device guest. */
   async guest() {
     set({ busy: true, error: null });
     const auth = getFirebaseAuth();
@@ -97,10 +113,12 @@ export const useAuth = create((set) => ({
     const now = Date.now();
     const user = { uid: `local-${now}`, name: 'Guest', email: null, guest: true, since: now, local: true };
     const saved = await AsyncStorage.getItem(LOCAL_KEY);
+    // Reuse the existing local guest so history stays attached to the same uid.
     const reuse = saved ? JSON.parse(saved) : user;
     await AsyncStorage.setItem(LOCAL_KEY, JSON.stringify(reuse));
     set({ busy: false, user: reuse });
   },
+  /** Send a password-reset email. Returns success. */
   async resetPassword(email) {
     const auth = getFirebaseAuth();
     if (!auth) return (set({ error: NOT_CONFIGURED }), false);
@@ -114,6 +132,7 @@ export const useAuth = create((set) => ({
       return false;
     }
   },
+  /** Sign out of Firebase and forget the local guest. */
   async signOut() {
     const auth = getFirebaseAuth();
     if (auth) await fbSignOut(auth).catch(() => undefined);

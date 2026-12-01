@@ -1,3 +1,5 @@
+// Settings screen: appearance, sound, and the gameplay rule options (see engine/config.js).
+// Rule changes are saved immediately and apply to the next match.
 import { router } from 'expo-router';
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
@@ -6,6 +8,7 @@ import { setSoundEnabled, soundEnabled } from '../../audio/sound';
 import { useSettings } from '../../store/settingsStore';
 import { Button } from '../../ui/Overlays';
 import { useStyles, useThemeStore } from '../../ui/theme';
+/** Row with a -/+ stepper clamped to [min, max]; calls onChange with the new number. */
 function Stepper({ label, hint, value, min, max, onChange }) {
   const { c: colors, s: styles } = useStyles(makeStyles);
   return (
@@ -24,11 +27,16 @@ function Stepper({ label, hint, value, min, max, onChange }) {
     </View>
   );
 }
+/** Settings screen component. */
 export default function Settings() {
   const { c: colors, s: styles } = useStyles(makeStyles);
+  // Game rule config store (persisted automatically on every update).
   const { config, update, reset } = useSettings();
+  // Local mirror of the sound setting so the switch re-renders.
   const [sound, setSound] = React.useState(soundEnabled());
+  // Theme mode: light | dark | system.
   const { mode, setMode } = useThemeStore();
+  // Build an onChange handler that updates a single config field, e.g. set('matchTarget').
   const set = (k) => (v) => update({ [k]: v });
   return (
     <Screen style={styles.safe}>
@@ -153,6 +161,7 @@ export default function Settings() {
     </Screen>
   );
 }
+// Screen styles from the active palette.
 const makeStyles = (colors) =>
   StyleSheet.create({
     safe: { flex: 1, backgroundColor: colors.bg },

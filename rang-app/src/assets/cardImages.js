@@ -1,4 +1,6 @@
 // GENERATED: static require map for Metro
+// Maps card id (suit letter + rank label, e.g. "SA", "H10") to its PNG.
+// Metro requires static require() calls, so this is written out by hand/generated, not built dynamically.
 export const cardImages = {
   C10: require('../../assets/cards/C10.png'),
   C2: require('../../assets/cards/C2.png'),

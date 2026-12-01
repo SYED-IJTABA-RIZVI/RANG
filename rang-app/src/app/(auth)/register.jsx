@@ -7,6 +7,7 @@ import { useAuth } from '../../store/authStore';
 import { Button } from '../../ui/Overlays';
 import { useStyles } from '../../ui/theme';
 import { makeAuthStyles } from '../../ui/authStyles';
+/** Registration screen: creates an email account (name + email + password). */
 export default function Register() {
   const { register, busy, error } = useAuth();
   const [name, setName] = useState('');

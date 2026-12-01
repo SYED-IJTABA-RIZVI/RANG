@@ -7,6 +7,7 @@ import { useScreenInsets } from './Screen';
 import { useAuth } from '../store/authStore';
 import { useDrawer } from '../store/drawerStore';
 import { useStyles } from './theme';
+// Menu entries: icon, label and the route each one opens.
 const ITEMS = [
   { icon: '🏠', label: 'Home', href: '/' },
   { icon: '👤', label: 'Profile & trophies', href: '/profile' },
@@ -18,16 +19,21 @@ const ITEMS = [
 export function AppDrawer() {
   const { c: colors, s: styles } = useStyles(makeStyles);
   const { width } = useWindowDimensions();
+  // Drawer width: up to 310px, but never more than 82% of the screen.
   const panelW = Math.min(310, width * 0.82);
   const { open, show, hide } = useDrawer();
   const user = useAuth((s) => s.user);
   const signOut = useAuth((s) => s.signOut);
   const pathname = usePathname();
   const pad = useScreenInsets();
+  // Horizontal position of the panel: -panelW = fully hidden, 0 = fully open.
   const x = useSharedValue(-panelW);
+  // The panel stays mounted while sliding out so the exit animation can finish.
   const [mounted, setMounted] = useState(false);
+  // Ref copy of the width so animated styles always read the latest value.
   const panelWRef = useRef(panelW);
   panelWRef.current = panelW;
+  // Slide in when `open` becomes true, slide out when false.
   useEffect(() => {
     if (open) {
       setMounted(true);
@@ -38,6 +44,7 @@ export function AppDrawer() {
     const id = setTimeout(() => setMounted(false), 240); // unmount once the slide-out has finished
     return () => clearTimeout(id);
   }, [open]);
+  // Gesture on the open panel: swipe left (far enough or fast enough) to close, otherwise snap back.
   const close = useMemo(
     () =>
       PanResponder.create({
@@ -52,6 +59,7 @@ export function AppDrawer() {
       }),
     [],
   );
+  // Gesture on a thin strip at the left edge of Home: swipe right to open the drawer.
   const edge = useMemo(
     () =>
       PanResponder.create({
@@ -62,8 +70,10 @@ export function AppDrawer() {
       }),
     [],
   );
+  // Panel slides with x; the dark backdrop fades as the panel moves away (opacity 1 -> 0).
   const panelStyle = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
   const backdrop = useAnimatedStyle(() => ({ opacity: 1 + x.value / panelWRef.current }));
+  // Navigate to a menu item. Home dismisses back to the root of the stack instead of stacking a new copy.
   const go = (href) => {
     Haptics.selectionAsync().catch(() => undefined);
     hide();
@@ -137,6 +147,7 @@ export function MenuButton() {
     </Pressable>
   );
 }
+// Drawer and menu button styles from the active palette.
 const makeStyles = (colors) =>
   StyleSheet.create({
     edge: { position: 'absolute', left: 0, top: 80, bottom: 80, width: 18 },

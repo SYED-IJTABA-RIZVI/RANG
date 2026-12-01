@@ -5,13 +5,19 @@
 const fs = require('fs');
 const path = require('path');
 
+// Sample rate (Hz) of the generated audio.
 const SR = 22050;
 const out = path.join(__dirname, '..', 'assets', 'sounds');
 fs.mkdirSync(out, { recursive: true });
 
+// Tiny deterministic random generator (LCG) so the noise, and thus the files, are identical each run.
 let seed = 12345;
 const rnd = () => ((seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296) * 2 - 1;
 
+/**
+ * Render `seconds` of audio by calling fn(t) for every sample (t in seconds, result -1..1)
+ * and write it as a 16-bit mono PCM WAV (44-byte RIFF header + samples).
+ */
 function wav(name, seconds, fn) {
   const n = Math.floor(seconds * SR);
   const buf = Buffer.alloc(44 + n * 2);
@@ -38,6 +44,7 @@ function wav(name, seconds, fn) {
   fs.writeFileSync(path.join(out, name + '.wav'), buf);
 }
 
+// Basic building blocks: sine oscillator and an attack/decay envelope.
 const TAU = Math.PI * 2;
 const sine = (f, t) => Math.sin(TAU * f * t);
 // attack (s) then exponential decay (time constant d)

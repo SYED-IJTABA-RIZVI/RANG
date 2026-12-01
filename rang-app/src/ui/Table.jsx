@@ -1,3 +1,4 @@
+// Table widgets: trump badge, per-player seat chips, and the cards played in the middle of the table.
 import React, { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, {
@@ -15,14 +16,17 @@ import { SUIT_SYMBOL } from '../engine/cards';
 import { CardBack, CardFace, cardHeight } from './Card';
 import { suitColor, useStyles } from './theme';
 /** Unit vector from table centre towards a seat (0 bottom, 1 right, 2 top, 3 left). */
+// (below)
 export const SEAT_DIR = {
   0: { x: 0, y: 1 },
   1: { x: 1, y: 0 },
   2: { x: 0, y: -1 },
   3: { x: -1, y: 0 },
 };
+/** Small badge showing the trump suit (or "?" while it is hidden). Pops when it changes. */
 export function TrumpBadge({ suit, hidden }) {
   const { c: colors, s: styles } = useStyles(makeStyles);
+  // Scale value used for the pop animation.
   const pop = useSharedValue(1);
   useEffect(() => {
     pop.value = withSequence(withTiming(1.35, { duration: 160 }), withSpring(1));
@@ -37,9 +41,15 @@ export function TrumpBadge({ suit, hidden }) {
     </Animated.View>
   );
 }
+/**
+ * Player nameplate with avatar, bid/trick counts, dealer and caller markers, and a fan of face-down
+ * cards. A pulsing gold ring marks the player whose turn it is.
+ * Props: name, initial, team, active, winner, bid, tricks, cards, isDealer, isCaller.
+ */
 export function SeatChip(p) {
   const { c: colors, s: styles } = useStyles(makeStyles);
   const reduce = useReducedMotion();
+  // 0..1 pulse driving the active-turn ring.
   const glow = useSharedValue(0);
   useEffect(() => {
     if (p.active && !reduce)
@@ -51,8 +61,10 @@ export function SeatChip(p) {
     shadowOpacity: 0.2 + glow.value * 0.7,
     transform: [{ scale: 1 + glow.value * 0.05 }],
   }));
+  // Team colour: blue for the player's team (0), red for opponents.
   const tcolor = p.team === 0 ? colors.blue : colors.red;
   const cw = 16;
+  // Draw at most 7 card backs; the real count is printed on top.
   const shown = Math.min(p.cards, 7);
   return (
     <View style={styles.seatWrap}>
@@ -87,13 +99,17 @@ export function SeatChip(p) {
     </View>
   );
 }
+// Deterministic pseudo-random tilt (-8..8 deg) derived from the card id, so every played card rests at
+// a slightly different angle but the same card always looks the same.
 function tilt(id) {
   let h = 0;
   for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 97;
   return (h % 17) - 8;
 }
+/** The cards currently on the table, one per played seat. Ignores touches so taps reach the hand. */
 export function TrickArea({ plays, cardWidth, sweepTo, winnerSeat }) {
   const { s: styles } = useStyles(makeStyles);
+  // Distance of each played card from the centre.
   const gap = cardWidth * 0.62;
   return (
     <View style={styles.trick} pointerEvents="none">
@@ -103,17 +119,21 @@ export function TrickArea({ plays, cardWidth, sweepTo, winnerSeat }) {
     </View>
   );
 }
+/** One card in the trick: flies in from its seat, highlights if it wins, then is swept to the winner. */
 function PlayedCard({ play, width, gap, sweepTo, winnerSeat }) {
   const { c: colors, s: styles } = useStyles(makeStyles);
   const isWinner = winnerSeat === play.seat;
   const hl = useSharedValue(0);
   const reduce = useReducedMotion();
+  // Direction from table centre to this player's seat.
   const d = SEAT_DIR[play.seat];
   const h = cardHeight(width);
+  // Resting position (bx, by) vs the off-screen start position (startX, startY) the card flies in from.
   const bx = d.x * gap * 1.15;
   const by = d.y * gap * 1.15;
   const startX = d.x * 260;
   const startY = d.y * 360;
+  // Animated values; with reduced motion the card simply appears in place.
   const tx = useSharedValue(reduce ? bx : startX);
   const ty = useSharedValue(reduce ? by : startY);
   const rot = useSharedValue(reduce ? tilt(play.card.id) : tilt(play.card.id) * 4);
@@ -159,6 +179,7 @@ function PlayedCard({ play, width, gap, sweepTo, winnerSeat }) {
     opacity: op.value,
     transform: [{ translateX: tx.value }, { translateY: ty.value }, { rotate: `${rot.value}deg` }, { scale: sc.value }],
   }));
+  // Opacity of the gold highlight ring drawn around the winning card.
   const glow = useAnimatedStyle(() => ({ opacity: hl.value }));
   return (
     <Animated.View style={[{ position: 'absolute', left: -width / 2, top: -h / 2, zIndex: isWinner ? 10 : 1 }, st]}>
@@ -186,6 +207,7 @@ function PlayedCard({ play, width, gap, sweepTo, winnerSeat }) {
     </Animated.View>
   );
 }
+// Styles for the badge, seat chips and trick area, built from the active palette.
 const makeStyles = (colors) =>
   StyleSheet.create({
     badge: {

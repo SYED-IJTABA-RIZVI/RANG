@@ -1,5 +1,7 @@
+// Stats tests: build fake match records with the helpers below and check the derived numbers.
 import { DEFAULT_CONFIG } from '../../engine/config';
 import { computeStats, newTrophies, rankFor, trophyStatuses } from '../stats';
+// Factory for a stored round record; pass `over` to override fields.
 const round = (over = {}) => ({
   roundNo: 1,
   dealer: 0,
@@ -16,7 +18,9 @@ const round = (over = {}) => ({
   scoreAfter: [1, 0],
   ...over,
 });
+// Counter that gives each fake match a unique id and increasing start time.
 let n = 0;
+// Factory for a stored match: winner team (or null = unfinished), its rounds and final scores.
 const match = (winner, rounds, scores = [7, 3]) => ({
   id: 'm' + n,
   uid: 'u',

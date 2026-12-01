@@ -1,3 +1,5 @@
+// Profile screen: account details, rank, lifetime performance stats and the trophy cabinet.
+// Everything is derived from saved match history via stats/stats.js.
 import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -16,15 +18,19 @@ import { useAuth } from '../../store/authStore';
 import { Button } from '../../ui/Overlays';
 import { MenuButton } from '../../ui/Drawer';
 import { useStyles } from '../../ui/theme';
+/** Horizontal progress bar; `value` is 0..1 and the fill animates from empty after `delay` ms. */
 function Bar({ value, color, delay = 0 }) {
   const { s: styles } = useStyles(makeStyles);
+  // Animated fill fraction.
   const w = useSharedValue(0);
+  // Load the user's saved matches once per account.
   useEffect(() => {
     w.value = withDelay(
       delay,
       withTiming(Math.max(0, Math.min(1, value)), { duration: 800, easing: Easing.out(Easing.cubic) }),
     );
   }, [value]);
+  // Convert the 0..1 fraction to a CSS percentage width.
   const st = useAnimatedStyle(() => ({ width: `${w.value * 100}%` }));
   return (
     <View style={styles.barTrack}>
@@ -32,6 +38,7 @@ function Bar({ value, color, delay = 0 }) {
     </View>
   );
 }
+/** Small stat tile: big value, label and optional sub-label. */
 function Tile({ label, value, sub }) {
   const { s: styles } = useStyles(makeStyles);
   return (
@@ -42,9 +49,11 @@ function Tile({ label, value, sub }) {
     </View>
   );
 }
+/** Profile screen component. */
 export default function Profile() {
   const { c: colors, s: styles } = useStyles(makeStyles);
   const { user, signOut } = useAuth();
+  // null while history is loading.
   const [matches, setMatches] = useState(null);
   const [error, setError] = useState('');
   useEffect(() => {
@@ -57,10 +66,12 @@ export default function Profile() {
       });
   }, [user?.uid]);
   if (!user) return null;
+  // Derived data: stats -> trophy progress -> unlocked count -> current rank.
   const stats = matches ? computeStats(matches) : null;
   const trophies = stats ? trophyStatuses(stats) : [];
   const unlocked = trophies.filter((t) => t.unlocked).length;
   const rank = rankFor(stats?.wins ?? 0);
+  // "Playing since" date, or a dash if the account has no creation time.
   const since = user.since
     ? new Date(user.since).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
     : '—';
@@ -201,6 +212,7 @@ export default function Profile() {
     </Screen>
   );
 }
+/** One label/value row in the account details block. */
 function Detail({ label, value }) {
   const { s: styles } = useStyles(makeStyles);
   return (
@@ -212,6 +224,7 @@ function Detail({ label, value }) {
     </View>
   );
 }
+// Screen styles from the active palette.
 const makeStyles = (colors) =>
   StyleSheet.create({
     safe: { flex: 1, backgroundColor: colors.bg },

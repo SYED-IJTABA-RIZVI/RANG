@@ -1,3 +1,5 @@
+// Root layout (Expo Router): runs once at startup. It boots auth/settings/theme/sound preferences
+// and decides which route group the user can see (auth screens vs the main app).
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect } from 'react';
@@ -6,17 +8,20 @@ import { loadSoundPref } from '../audio/sound';
 import { useAuth } from '../store/authStore';
 import { useSettings } from '../store/settingsStore';
 import { useColors, useThemeStore } from '../ui/theme';
+/** Wraps the whole app: loading spinner -> protected route groups. Stack.Protected guards flip with auth state (signed in -> (main), signed out -> (auth)) and Expo Router redirects automatically. */
 export default function RootLayout() {
   const { user, ready, init } = useAuth();
   const load = useSettings((s) => s.load);
   const colors = useColors();
   const loadTheme = useThemeStore((s) => s.load);
+  // One-time startup: begin listening for auth changes and load saved preferences.
   useEffect(() => {
     init();
     void load();
     void loadTheme();
     void loadSoundPref();
   }, []);
+  // Hold the UI until the first auth check finishes, so we do not flash the login screen.
   if (!ready) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}>

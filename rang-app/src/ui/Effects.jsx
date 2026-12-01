@@ -1,3 +1,5 @@
+// Decorative animations: shuffle riffle, deal fly-out and confetti. All of them respect the OS
+// reduced-motion setting and ignore touches (pointerEvents="none").
 import React, { useEffect, useMemo } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
@@ -10,6 +12,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { CardBack, cardHeight } from './Card';
 import { SEAT_DIR } from './Table';
+// Width (px) of the card backs used in the shuffle and deal animations.
 const W = 46;
 /** Riffle: a stack of card backs splits and interleaves in the middle of the table. */
 export function ShuffleFx() {
@@ -21,6 +24,7 @@ export function ShuffleFx() {
     </View>
   );
 }
+/** One card of the riffle. Even/odd cards split to opposite sides, then slide back stacked. */
 function RiffleCard({ i }) {
   const reduce = useReducedMotion();
   const x = useSharedValue(0);
@@ -28,10 +32,13 @@ function RiffleCard({ i }) {
   const r = useSharedValue(0);
   useEffect(() => {
     if (reduce) return;
+    // -1 = left half of the deck, +1 = right half.
     const side = i % 2 === 0 ? -1 : 1;
+    // Helper: animate to `v` over `d` ms, staggered by card index.
     const t = (v, d) => withDelay(i * 60, withTiming(v, { duration: d, easing: Easing.inOut(Easing.quad) }));
     x.value = t(side * 38, 350);
     r.value = t(side * 10, 350);
+    // After the split (700ms), interleave: bring every card back to the centre, slightly stacked.
     setTimeout(() => {
       x.value = withDelay(i * 40, withTiming(0, { duration: 350, easing: Easing.inOut(Easing.quad) }));
       r.value = withDelay(i * 40, withTiming(0, { duration: 350 }));
@@ -49,6 +56,7 @@ function RiffleCard({ i }) {
 }
 /** Cards fly from the deck in the centre towards each seat. */
 export function DealFx({ perSeat }) {
+  // Seat 0..3 (bottom, right, top, left).
   const seats = [0, 1, 2, 3];
   return (
     <View style={styles.center} pointerEvents="none">
@@ -58,14 +66,18 @@ export function DealFx({ perSeat }) {
     </View>
   );
 }
+/** One card back flying from the centre toward a seat and vanishing when it arrives. */
 function FlyCard({ seat, delay }) {
   const reduce = useReducedMotion();
+  // Progress 0 -> 1.
   const p = useSharedValue(0);
   useEffect(() => {
     if (!reduce) p.value = withDelay(delay, withTiming(1, { duration: 420, easing: Easing.out(Easing.cubic) }));
   }, []);
+  // Unit direction toward the seat; translated by a fixed distance scaled by progress.
   const d = SEAT_DIR[seat];
   const st = useAnimatedStyle(() => ({
+    // Hide the card once it reaches its destination.
     opacity: p.value >= 1 ? 0 : 1,
     transform: [
       { translateX: d.x * 230 * p.value },
@@ -80,9 +92,12 @@ function FlyCard({ seat, delay }) {
     </Animated.View>
   );
 }
+// Confetti piece colours.
 const COLORS = ['#f2c14e', '#e05a5a', '#5aa9e0', '#4cc38a', '#f4f1e8', '#c77dff'];
+/** Celebration confetti for a match win. Pieces get random size, speed, spin and drift. */
 export function Confetti({ count = 36 }) {
   const { width, height } = useWindowDimensions();
+  // Generate the random pieces once (not on every render) so they do not jump around.
   const pieces = useMemo(
     () =>
       Array.from({ length: count }).map((_, i) => ({
@@ -106,6 +121,7 @@ export function Confetti({ count = 36 }) {
     </View>
   );
 }
+/** A single falling confetti piece: falls the full screen height while spinning and drifting sideways. */
 function Piece(p) {
   const t = useSharedValue(0);
   useEffect(() => {

@@ -1,6 +1,13 @@
+// Integer percentage helper that avoids dividing by zero.
 const pct = (a, b) => (b === 0 ? 0 : Math.round((a / b) * 100));
+/**
+ * Aggregate lifetime statistics from saved match records (see firebase/history.js).
+ * Team 0 is always the human, so `winnerTeam === 0` means the player won.
+ */
 export function computeStats(all) {
+  // Oldest first so streaks are computed in chronological order.
   const sorted = all.slice().sort((a, b) => a.startedAt - b.startedAt);
+  // Accumulator for every stat shown on the profile screen.
   const s = {
     matches: 0,
     wins: 0,
@@ -23,7 +30,9 @@ export function computeStats(all) {
     unfinished: 0,
     recent: [],
   };
+  // Running consecutive-win counter.
   let streak = 0;
+  // Round-level stats count even for unfinished matches...
   for (const m of sorted) {
     for (const r of m.rounds) {
       s.rounds++;
@@ -33,12 +42,14 @@ export function computeStats(all) {
         if (r.court) s.courts++;
         else if (r.earlyWin) s.sevenStraights++;
       } else if (r.court) s.courtsAgainst++;
+      // Our team bid = sum of seat 0 + seat 2 bids; it counts as made if we took at least that many tricks.
       const bid = r.bids?.[0] ?? 0;
       if (bid > 0) {
         s.bidsPlaced++;
         if ((r.tricksWon?.[0] ?? 0) >= bid) s.bidsMade++;
       }
     }
+    // ...but match-level stats only count finished matches.
     if (m.winnerTeam === null || m.winnerTeam === undefined) {
       s.unfinished++;
       continue;
@@ -50,6 +61,7 @@ export function computeStats(all) {
       s.wins++;
       streak++;
       s.bestStreak = Math.max(s.bestStreak, streak);
+      // "Perfect" win: the player's team won every round.
       if (m.rounds.every((r) => r.winnerTeam === 0)) s.perfectWins++;
       s.recent.push('W');
     } else {
@@ -59,12 +71,17 @@ export function computeStats(all) {
     }
   }
   s.currentStreak = streak;
+  // Keep only the 10 most recent results for the form guide.
   s.recent = s.recent.slice(-10);
   s.winPct = pct(s.wins, s.matches);
   s.roundWinPct = pct(s.roundWins, s.rounds);
   s.bidPct = pct(s.bidsMade, s.bidsPlaced);
   return s;
 }
+/**
+ * Trophy definitions. `value(stats)` returns current progress toward `target`;
+ * a trophy is unlocked once value >= target.
+ */
 export const TROPHIES = [
   { id: 'first_win', title: 'First Victory', icon: '🏅', desc: 'Win a match', target: 1, value: (s) => s.wins },
   { id: 'regular', title: 'Regular', icon: '🎴', desc: 'Finish 10 matches', target: 10, value: (s) => s.matches },
@@ -114,6 +131,7 @@ export const TROPHIES = [
   },
   { id: 'warrior', title: 'Round Warrior', icon: '⚔️', desc: 'Win 50 rounds', target: 50, value: (s) => s.roundWins },
 ];
+/** Attach progress (0..1) and unlocked flag to every trophy for display. */
 export function trophyStatuses(s) {
   return TROPHIES.map((t) => {
     const v = t.value(s);
@@ -129,6 +147,7 @@ export function newTrophies(before, after) {
   );
   return trophyStatuses(after).filter((t) => t.unlocked && !had.has(t.id));
 }
+// Player rank ladder: [minimum wins, title].
 const RANKS = [
   [0, 'Rookie'],
   [1, 'Player'],
@@ -137,6 +156,7 @@ const RANKS = [
   [30, 'Master'],
   [60, 'Legend'],
 ];
+/** Current rank title for a win count, plus the next rank to aim for (null at the top). */
 export function rankFor(wins) {
   let i = 0;
   RANKS.forEach(([w], idx) => {

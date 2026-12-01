@@ -7,14 +7,17 @@ import { isFirebaseConfigured, useAuth } from '../../store/authStore';
 import { Button } from '../../ui/Overlays';
 import { useStyles } from '../../ui/theme';
 import { makeAuthStyles } from '../../ui/authStyles';
+/** Login screen: email/password sign-in, password reset, or continue as guest. */
 export default function Login() {
   const { c: colors, s } = useStyles(makeAuthStyles);
   const { login, guest, resetPassword, busy, error } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  // Local form state; `info` holds the green confirmation text (e.g. reset email sent).
   const [info, setInfo] = useState('');
   return (
     <Screen style={s.safe}>
+      {/* Keeps inputs visible above the keyboard on iOS (Android handles it natively). */}
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled">
           <Animated.View entering={FadeInDown.duration(500)} style={s.head}>
@@ -48,6 +51,7 @@ export default function Login() {
             />
             <Text
               style={s.link}
+              // Only show the success note if the reset email was actually sent.
               onPress={async () => setInfo((await resetPassword(email)) ? 'Password reset email sent.' : '')}
             >
               Forgot password?
@@ -64,6 +68,7 @@ export default function Login() {
                 Create an account
               </Link>
             </Text>
+            {/* Hint shown when no Firebase keys exist: only guest play works. */}
             {!isFirebaseConfigured && (
               <Text style={s.note}>
                 Firebase keys not set: accounts are disabled, guest play saves history on this device.

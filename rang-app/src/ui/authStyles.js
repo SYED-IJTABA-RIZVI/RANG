@@ -1,4 +1,6 @@
 import { StyleSheet } from 'react-native';
+// Shared styles for the login and register screens, built from the active palette
+// (pass to useStyles()).
 export const makeAuthStyles = (colors) =>
   StyleSheet.create({
     safe: { flex: 1, backgroundColor: colors.bg },

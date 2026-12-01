@@ -3,6 +3,7 @@ import React from 'react';
 import { View } from 'react-native';
 import { AppDrawer } from '../../ui/Drawer';
 import { useColors } from '../../ui/theme';
+// Layout for all signed-in screens: a Stack navigator plus the slide-in drawer rendered on top.
 export default function MainLayout() {
   const colors = useColors();
   return (

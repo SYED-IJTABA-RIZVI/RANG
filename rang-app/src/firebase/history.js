@@ -1,6 +1,8 @@
+// Match history persistence: Firestore for signed-in users, AsyncStorage for local guests.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { collection, doc, getDocs, query, setDoc, where } from 'firebase/firestore';
 import { getDb } from './client';
+/** Fixed seating: you (seat 0) + Kabir vs Zara + Mira. Teams are seat % 2. */
 export function playerNames(userName) {
   return [
     { seat: 0, name: userName, team: 0, bot: false },
@@ -9,6 +11,10 @@ export function playerNames(userName) {
     { seat: 3, name: 'Mira', team: 1, bot: true },
   ];
 }
+/**
+ * Convert an in-memory match into a plain JSON-safe document.
+ * Cards are reduced to their ids (e.g. "SA") to keep the stored data small.
+ */
 export function serializeMatch(id, user, startedAt, m) {
   return {
     id,
@@ -40,11 +46,14 @@ export function serializeMatch(id, user, startedAt, m) {
     })),
   };
 }
+// Per-user storage key for local history.
 const localKey = (uid) => `rang.history.${uid}`;
+/** Save (insert/overwrite) a match. Firestore for signed-in users, device storage otherwise. */
 /** Save (insert/overwrite) a match. Firestore for signed-in users, device storage otherwise. */
 export async function saveMatch(user, match) {
   if (user.local) {
     const all = await loadLocal(user.uid);
+    // Replace an existing copy of this match, newest first, and cap the local list at 50 entries.
     const next = [match, ...all.filter((x) => x.id !== match.id)];
     await AsyncStorage.setItem(localKey(user.uid), JSON.stringify(next.slice(0, 50)));
     return;
@@ -53,10 +62,12 @@ export async function saveMatch(user, match) {
   if (!db) return;
   await setDoc(doc(db, 'matches', match.id), match);
 }
+/** Read the locally stored history list (empty if none). */
 async function loadLocal(uid) {
   const raw = await AsyncStorage.getItem(localKey(uid));
   return raw ? JSON.parse(raw) : [];
 }
+/** All matches for `user`, newest first. */
 export async function loadHistory(user) {
   if (user.local) return loadLocal(user.uid);
   const db = getDb();

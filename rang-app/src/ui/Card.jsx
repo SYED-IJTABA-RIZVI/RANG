@@ -4,9 +4,11 @@ import { StyleSheet, View } from 'react-native';
 import Svg, { Defs, Pattern, Rect, Path } from 'react-native-svg';
 import { cardImages } from '../assets/cardImages';
 import { CARD_RATIO } from './theme';
+/** Card height for a given width (keeps the real playing-card aspect ratio). */
 export function cardHeight(width) {
   return Math.round(width * CARD_RATIO);
 }
+/** Front of a card: the PNG for the card id, clipped to rounded corners. */
 export function CardFace({ id, width }) {
   return (
     <View style={[styles.face, { width, height: cardHeight(width), borderRadius: width * 0.07 }]}>
@@ -14,9 +16,12 @@ export function CardFace({ id, width }) {
     </View>
   );
 }
+// Counter giving each card back a unique SVG pattern id (duplicate ids would clash).
 let patternId = 0;
+/** Back of a card: a red diamond-pattern drawn with SVG. */
 export function CardBack({ width }) {
   const h = cardHeight(width);
+  // Generate the id once per component instance.
   const pid = React.useMemo(() => `bk${patternId++}`, []);
   const r = width * 0.07;
   return (

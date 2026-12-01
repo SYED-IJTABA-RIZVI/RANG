@@ -1,9 +1,12 @@
+// How-to-play screen: static rules guide rendered from the SECTIONS data below.
 import { router } from 'expo-router';
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Screen } from '../../ui/Screen';
 import { useStyles } from '../../ui/theme';
+// Content of the guide: each section has an icon, a title and a list of paragraphs.
+// Edit this array to change the text; the screen needs no other changes.
 const SECTIONS = [
   {
     icon: '🎯',
@@ -75,6 +78,7 @@ const SECTIONS = [
     ],
   },
 ];
+/** Scrollable list of rule cards that fade in one after another. */
 export default function HowToPlay() {
   const { s: styles } = useStyles(makeStyles);
   return (
@@ -107,6 +111,7 @@ export default function HowToPlay() {
     </Screen>
   );
 }
+// Screen styles from the active palette.
 const makeStyles = (colors) =>
   StyleSheet.create({
     safe: { flex: 1, backgroundColor: colors.bg },
