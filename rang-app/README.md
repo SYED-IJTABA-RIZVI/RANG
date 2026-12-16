@@ -1,6 +1,6 @@
 # Rang (Court Piece)
 
-Four-player partnership trick-taking card game for mobile (Expo + React Native, JavaScript). You sit at the bottom with a bot partner opposite; two bots play against you. Rules: see `../rang-game.md`.
+Four-player partnership trick-taking card game for mobile (Expo + React Native, JavaScript). You sit at the bottom with a bot partner opposite; two bots play against you.
 
 ## Run
 ```
